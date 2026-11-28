@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, status, Response, Depends
 from pydantic import BaseModel, Field, field_validator
 from contextlib import asynccontextmanager
 from typing import Optional
-from database.db import (
+from app.database.sqlite import (
     get_statistics,
     initialize_database,
     get_task_by_id,
