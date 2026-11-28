@@ -1,12 +1,13 @@
 import sqlite3
 from pathlib import Path
 from app.database.repository import TaskRepository
+from contextlib import contextmanager
 
 DB_PATH = Path(__file__).resolve().parents[2] / "tasks.db"
 
 class SQLiteTaskRepository(TaskRepository):
     """
-    
+    A task repository implementation using SQLite.
     """
     def __init__(self, db_path=DB_PATH):
         self.db_path = db_path
@@ -42,19 +43,31 @@ class SQLiteTaskRepository(TaskRepository):
         con.row_factory = sqlite3.Row
         return con
 
+    @contextmanager
+    def _connection(self):
+        con = self._connect()
+        try:
+            yield con
+            con.commit()
+        except Exception:
+            con.rollback()
+            raise
+        finally:
+            con.close()
+
     def insert_task(self, title, done=False):
-        with self._connect() as con:
+        with self._connection() as con:
             cur = con.execute("""
                 INSERT INTO tasks(title, done) VALUES (?, ?)
             """, (title, done))
             return cur.lastrowid
 
     def get_all_tasks(self):
-        with self._connect() as con:
+        with self._connection() as con:
             return [dict(row) for row in con.execute("SELECT * FROM tasks")]
 
     def get_task_by_id(self, task_id):
-        with self._connect() as con:
+        with self._connection() as con:
             row = con.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
             return self._dict(row)
 
@@ -70,12 +83,12 @@ class SQLiteTaskRepository(TaskRepository):
             return self.get_task_by_id(task_id)
         updates.append("updated_at=CURRENT_TIMESTAMP")
         params.append(task_id)
-        with self._connect() as con:
+        with self._connection() as con:
             con.execute(f"UPDATE tasks SET {', '.join(updates)} WHERE id=?", params)
         return self.get_task_by_id(task_id)
 
     def remove_task(self, task_id):
-        with self._connect() as con:
+        with self._connection() as con:
             cur = con.execute("DELETE FROM tasks WHERE id=?", (task_id,))
             return cur.rowcount > 0
 
@@ -88,11 +101,11 @@ class SQLiteTaskRepository(TaskRepository):
             query += " AND done=?"
             params.append(done)
         query += " ORDER BY title ASC"
-        with self._connect() as con:
+        with self._connection() as con:
             return [dict(row) for row in con.execute(query, params)]
 
     def get_statistics(self):
-        with self._connect() as con:
+        with self._connection() as con:
             row = con.execute("""
                 SELECT COUNT(*) AS total,
                        COUNT(CASE WHEN done=1 THEN 1 END) AS completed,
@@ -101,4 +114,9 @@ class SQLiteTaskRepository(TaskRepository):
                            AS done_percentage
                 FROM tasks
             """).fetchone()
-            return dict(row)
+            return {
+                "total_tasks": row["total"],
+                "completed_tasks": row["completed"],
+                "pending_tasks": row["pending"],
+                "done_percentage": row["done_percentage"]
+            }
