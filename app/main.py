@@ -35,9 +35,3 @@ async def root():
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
-
-@app.get("/stats")
-def get_stats(db= Depends(get_db_connection)):
-    con, cur = db
-    return get_statistics(cur)
-
