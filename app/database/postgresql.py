@@ -97,6 +97,6 @@ class PostgreSQLTaskRepository(TaskRepository):
                 "total_tasks": row["total"],
                 "completed_tasks": row["completed"],
                 "pending_tasks": row["pending"],
-                "done_percentage": row["done_percentage"]
+                "done_percentage": float(row["done_percentage"])
             }
         
