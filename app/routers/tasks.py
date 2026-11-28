@@ -59,7 +59,7 @@ def create_task(new_task:TaskCreate, repo= Depends(get_task_repository)):
     return repo.get_task_by_id(task_id)
 
 @router.patch("/{task_id}")
-def update_task(task_id:int, updated_task:TaskUpdate,repo= Depends(get_task_repository))
+def update_task(task_id:int, updated_task:TaskUpdate,repo= Depends(get_task_repository)):
     if not updated_task.model_fields_set:
         raise HTTPException(status_code=400, detail={"error":"Request body must contain at least one of: title or done"})
 
@@ -69,7 +69,7 @@ def update_task(task_id:int, updated_task:TaskUpdate,repo= Depends(get_task_repo
     return task
 
 @router.delete("/{task_id}",status_code=status.HTTP_204_NO_CONTENT)
-def delete_task(task_id:int, repo=Depends(get_task_repository))
+def delete_task(task_id:int, repo=Depends(get_task_repository)):
     if not repo.remove_task(task_id):
         raise HTTPException(status_code=404, detail={"error":f"Task {task_id} not found"})
     raise Response(status_code=status.HTTP_204_NO_CONTENT)

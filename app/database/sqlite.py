@@ -16,7 +16,7 @@ class SQLiteTaskRepository(TaskRepository):
         return sqlite3.connect(self.db_path)
 
     def initialize_database(self):
-        with self.get_connection() as con:
+        with self._connection() as con:
             con.execute("""
                 CREATE TABLE IF NOT EXISTS tasks (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -92,11 +92,11 @@ class SQLiteTaskRepository(TaskRepository):
             cur = con.execute("DELETE FROM tasks WHERE id=?", (task_id,))
             return cur.rowcount > 0
 
-    def get_filtered_tasks(self, name=None, done=None):
+    def get_filtered_tasks(self, title=None, done=None):
         query, params = "SELECT * FROM tasks WHERE 1=1", []
-        if name is not None:
+        if title is not None:
             query += " AND title LIKE ?"
-            params.append(f"%{name}%")
+            params.append(f"%{title}%")
         if done is not None:
             query += " AND done=?"
             params.append(done)
