@@ -68,8 +68,8 @@ def update_task(task_id:int, updated_task:TaskUpdate,repo= Depends(get_task_repo
         raise HTTPException(status_code=404,detail= f"Task {task_id} not found")
     return task
 
-@router.delet("/{task_id}",status_code=status.HTTP_204_NO_CONTENT)
-def delte_task(task_id:int, repo=Depends(get_task_repository))
+@router.delete("/{task_id}",status_code=status.HTTP_204_NO_CONTENT)
+def delete_task(task_id:int, repo=Depends(get_task_repository))
     if not repo.remove_task(task_id):
         raise HTTPException(status_code=404, detail={"error":f"Task {task_id} not found"})
     raise Response(status_code=status.HTTP_204_NO_CONTENT)
