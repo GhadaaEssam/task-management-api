@@ -1,8 +1,10 @@
+import os
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from app.database.factory import get_task_repository
 from app.routers.tasks import router as tasks_router
 from app.routers.stats import router as stats_router
+import redis.asyncio as redis
 
 # run command: python -m fastapi dev main.py
 
@@ -12,7 +14,24 @@ async def lifespan(app: FastAPI):
     initializes whichever database the factory selects when the app starts.
     """
     get_task_repository()
+
+    # initialize Redis client
+    redis_client = redis.from_url(
+        os.getenv("REDIS_URL", 
+                  "redis://localhost:6379"), 
+                  decode_responses=True)
+
+    # test the connection to Redis
+    await redis_client.ping()
+    print("Connected to Redis")
+
+    # store the Redis client in the app state for later use
+    app.state.redis = redis_client
+
     yield
+    
+    # close the Redis connection when the app shuts down
+    await redis_client.close()
 
 app = FastAPI(lifespan=lifespan)
 
