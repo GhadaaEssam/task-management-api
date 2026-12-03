@@ -2,3 +2,6 @@ __pycache__/
 *.db
 .vscode/
 .venv/
+.env
+.env.*
+!.env.example

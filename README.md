@@ -1,22 +1,22 @@
 # Task Management API
 
-A simple RESTful Task Management API built with **FastAPI** and **SQLite**. It supports creating, retrieving, updating, deleting, searching, and filtering tasks, with request validation using Pydantic.
+A RESTful Task Management API built with **FastAPI**, **PostgreSQL**, and **Redis**, containerized using Docker Compose.
+
+The project demonstrates database abstraction through the Repository Pattern, containerized services, persistent database storage, and SQL query optimization.
 
 ## Features
 
-- Create tasks with validated titles.
-- Retrieve all tasks or a specific task by ID.
-- Partially update task titles and completion status.
-- Delete tasks.
-- Search tasks by title using SQL's `LIKE` operator.
-- Filter tasks by completion status.
+- Create, retrieve, update, and delete tasks.
+- Search tasks by title and filter by completion status.
 - Combine search and filtering using query parameters.
-- Return tasks ordered alphabetically by title.
-- Retrieve task statistics using SQL aggregation functions.
-- Track task creation and modification timestamps (`created_at` and `updated_at`).
-- Automatically initialize the database and migrate existing tables.
+- Retrieve task statistics using SQL aggregation.
+- Track task creation and modification timestamps.
+- Validate requests using Pydantic.
 - Manage database connections through FastAPI dependency injection.
-- Return appropriate HTTP status codes and error responses.
+- Automatically initialize the database schema.
+- Use PostgreSQL as the persistent database.
+- Integrate Redis and verify connectivity on application startup.
+- Optimize title searches using a PostgreSQL index.
 
 ## Tech Stack
 
@@ -24,83 +24,63 @@ A simple RESTful Task Management API built with **FastAPI** and **SQLite**. It s
 |---|---|
 | Python | Main programming language |
 | FastAPI | REST API framework |
-| SQLite | Relational database |
+| PostgreSQL | Relational database |
+| Redis | In-memory data store |
+| Psycopg | PostgreSQL driver |
 | Pydantic | Request validation |
+| Docker & Docker Compose | Containerization and service orchestration |
 | Uvicorn | ASGI server |
 
-SQLite is used because it is lightweight, serverless, and doesn't require a separate database server or configuration. It is suitable for this small project.
+## Architecture
 
-## Project Structure
+The application uses the **Repository Pattern** to separate database operations from business logic.
 
-```text
-task-management-api/
-├── app/
-│   ├── database/
-│   │   └── db.py
-│   └── main.py
-├── images/
-├── .gitignore
-├── README.md
-├── requirements.txt
-└── tasks.db
-```
+- The PostgreSQL repository implements the same interface as the previous repository.
+- The service layer and API routes remain unchanged during the database migration.
+- Database configuration is loaded from environment variables.
+- Docker Compose manages the API, PostgreSQL, and Redis services.
+
+This allows the database implementation to change without modifying the application logic.
 
 ## Getting Started
 
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/GhadaaEssam/task-management-api
 cd task-management-api
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Configure environment variables
+
+Create a `.env` file based on `.env.example`:
+
+```env
+DATABASE_URL=postgresql://postgres:<password>@db:5432/task_manager
+REDIS_URL=redis://redis:6379/0
+```
+
+The `.env` file contains local credentials and is excluded from Git.
+
+### 3. Start the application
+
+Make sure Docker Desktop is running, then execute:
 
 ```bash
-python -m venv .venv
+docker compose up --build
 ```
 
-Windows:
+Docker Compose starts:
+- FastAPI application
+- PostgreSQL database
+- Redis service
 
-```bash
-.venv\Scripts\activate
-```
+PostgreSQL data is stored in a Docker named volume to persist across container restarts.
 
-### 3. Install dependencies
+### 4. Explore the API
 
-Install all required packages from `requirements.txt`:
-
-```bash
-pip install -r requirements.txt
-```
-
-SQLite is included with Python, so no separate database installation is required.
-
-### 4. Start the API
-
-Run the following command from the project root:
-
-```bash
-python -m fastapi dev app/main.py
-```
-
-The database is initialized automatically when the application starts. If the database or `tasks` table doesn't exist, it will be created automatically. Existing databases are also updated with missing timestamp columns.
-
-The API will be available at:
-
-```text
-http://127.0.0.1:8000
-```
-
-### 5. Explore the API documentation
-
-Open Swagger UI in your browser:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-You can explore and test all available endpoints directly from the interactive documentation.
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
 
 ## API Endpoints
 
@@ -110,169 +90,113 @@ You can explore and test all available endpoints directly from the interactive d
 | GET | `/health` | Health check |
 | GET | `/tasks` | Retrieve all tasks |
 | GET | `/tasks/{id}` | Retrieve a task by ID |
-| POST | `/tasks` | Create a new task |
+| POST | `/tasks` | Create a task |
 | PATCH | `/tasks/{id}` | Partially update a task |
 | DELETE | `/tasks/{id}` | Delete a task |
 | GET | `/stats` | Retrieve task statistics |
 
-## Search, Filtering & Sorting
+### Search and Filtering
 
-The `GET /tasks` endpoint supports optional query parameters.
+`GET /tasks` supports optional query parameters:
 
-| Parameter | Description | Example |
-|---|---|---|
-| `search` | Search task titles using SQL `LIKE` | `?search=milk` |
-| `done` | Filter by completion status | `?done=true` |
+| Parameter | Description |
+|---|---|
+| `search` | Search task titles using SQL `LIKE` |
+| `done` | Filter by completion status |
 
-You can combine both parameters:
+Example:
 
-```text
+```http
 GET /tasks?search=milk&done=true
 ```
 
-This returns completed tasks whose titles contain "milk".
-
-Tasks are returned in alphabetical order by title using SQL's `ORDER BY` clause.
-
-## Example Requests
-
-### Create a task
-
-`POST /tasks`
-
-```json
-{
-  "title": "Learn FastAPI"
-}
-```
-
-### Update a task
-
-`PATCH /tasks/1`
-
-```json
-{
-  "done": true
-}
-```
-
-### Search tasks
-
-`GET /tasks?search=milk`
-
-### Filter completed tasks
-
-`GET /tasks?done=true`
-
-### Delete a task
-
-`DELETE /tasks/1`
-
-## Task Statistics
-
-The `GET /stats` endpoint returns statistics calculated directly in SQLite using SQL aggregation functions such as `COUNT()`.
-
-Example response:
-
-```json
-{
-  "total_tasks": 10,
-  "completed_tasks": 4,
-  "pending_tasks": 6,
-  "done_percentage": 40.0
-}
-```
-
-The statistics include:
-
-- Total number of tasks.
-- Number of completed tasks.
-- Number of pending tasks.
-- Percentage of completed tasks.
+Tasks are returned in alphabetical order by title.
 
 ## Database Design
 
-The application uses a SQLite database named `tasks.db`.
-
-The `tasks` table contains:
+The PostgreSQL database contains a `tasks` table:
 
 | Column | Type | Description |
 |---|---|---|
-| id | INTEGER | Primary key, auto-incremented |
-| title | TEXT | Task title, required |
-| done | INTEGER | Completion status (0 or 1) |
-| created_at | TEXT | Timestamp when the task was created |
-| updated_at | TEXT | Timestamp of the last modification |
+| id | SERIAL / INTEGER | Primary key |
+| title | TEXT | Task title |
+| done | BOOLEAN | Completion status |
+| created_at | TIMESTAMP | Creation timestamp |
+| updated_at | TIMESTAMP | Last modification timestamp |
 
-The `done` column has a default value of `0` and a CHECK constraint to ensure it only stores `0` or `1`.
+The database uses a persistent Docker volume named `task_manager_data`.
 
-Timestamps are stored in UTC using SQLite's `CURRENT_TIMESTAMP`.
+Database initialization is handled automatically, and the application uses environment-based configuration through `.env`.
 
-- `created_at` is set when a task is inserted.
-- `updated_at` is refreshed whenever a task is modified.
-- Existing records receive timestamps during database initialization and migration.
+## Redis Integration
 
-### Example SQL Queries
+Redis runs as a separate Docker Compose service.
 
-Retrieve all tasks:
+The application connects to Redis using `REDIS_URL` and verifies connectivity using Redis `PING` during startup.
 
-```sql
-SELECT * FROM tasks;
-```
+The Compose configuration includes a Redis health check to ensure the service is ready before the application starts.
 
-Retrieve only completed tasks:
+## Database Indexing & Query Optimization
+
+An index was added to the `tasks.title` column to optimize title-based lookups.
 
 ```sql
-SELECT * FROM tasks WHERE done = 1;
+CREATE INDEX idx_tasks_title ON tasks(title);
+ANALYZE tasks;
 ```
 
-Search tasks by title:
+To evaluate its impact, `EXPLAIN ANALYZE` was executed before and after creating the index on a seeded table containing **100,003 records**.
+
+**Query used:**
 
 ```sql
-SELECT * FROM tasks WHERE title LIKE '%milk%';
+EXPLAIN ANALYZE
+SELECT *
+FROM tasks
+WHERE title = 'Index demo task 050000';
 ```
 
-Retrieve tasks alphabetically:
+### Before indexing
 
-```sql
-SELECT * FROM tasks ORDER BY title ASC;
-```
+- Execution plan: Sequential Scan
+- Execution time: 57.745 ms
+- Rows removed by filter: 100,002
 
-Count completed tasks:
+### After indexing
 
-```sql
-SELECT COUNT(*) FROM tasks WHERE done = 1;
-```
+- Execution plan: Index Scan (`idx_tasks_title`)
+- Execution time: 0.599 ms
 
-### Inspecting the Database
+<text-placeholder></text-placeholder>
 
-You can open `tasks.db` using a SQLite database viewer, such as the SQLite Viewer extension in VS Code, to inspect the database, browse records, and execute SQL queries.
+The indexed query reduced execution time significantly by allowing PostgreSQL to locate matching records without scanning the entire table.
 
-![Database Viewer](images/sqlite-viewer.png)
+## Persistence Verification
+
+PostgreSQL uses the Docker named volume `task_manager_data` to retain database records independently of the container lifecycle.
+
+Persistence is tested by:
+
+1. Creating tasks through the API.
+2. Restarting the application and PostgreSQL container.
+3. Retrieving the previously created tasks.
+4. Confirming that the records remain available.
 
 ## Request Validation
 
-Pydantic models validate incoming request bodies.
+Pydantic models validate incoming requests:
 
-- `TaskCreate` ensures the title is not empty or whitespace.
-- `TaskUpdate` validates provided fields and rejects invalid values.
+- Task titles cannot be empty or contain only whitespace.
+- Partial updates validate only supplied fields.
 - Empty PATCH requests are rejected.
-- Explicit `null` values are rejected for fields that require actual values.
-- Invalid request data is rejected before reaching database operations.
-
-## Database Connection Management
-
-The application uses FastAPI's dependency injection system with a generator dependency.
-
-Each request that needs database access obtains a connection and cursor. The connection is closed automatically after the request finishes, including when an exception occurs.
-
-Database initialization and schema migration are handled automatically when the application starts.
+- Explicit `null` values are rejected where actual values are required.
+- Invalid requests are rejected before database operations.
 
 ## Interactive API Documentation
 
-FastAPI automatically generates interactive API documentation.
+FastAPI automatically generates interactive documentation:
 
-- Swagger UI: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- ReDoc: [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+- [Swagger UI](http://localhost:8000/docs)
+- [ReDoc](http://localhost:8000/redoc)
 
-These interfaces allow you to explore endpoints and test requests directly from your browser.
+These interfaces allow you to explore and test the API endpoints directly.
