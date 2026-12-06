@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from app.database.factory import get_task_repository
 from app.routers.tasks import router as tasks_router
 from app.routers.stats import router as stats_router
+from app.routers.auth import router as auth_router
 from app.database.supabase import supabase
 import redis.asyncio as redis
 
@@ -44,7 +45,7 @@ async def root():
     return { 
         "name": "Task API", 
         "version": "1.0", 
-        "endpoints": ["/tasks","/stats"] 
+        "endpoints": ["/tasks","/stats","/auth","/health"] 
     }
 
 @app.get("/health")
@@ -53,3 +54,4 @@ async def health_check():
 
 app.include_router(tasks_router)
 app.include_router(stats_router)
+app.include_router(auth_router)
