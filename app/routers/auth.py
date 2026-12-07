@@ -1,10 +1,11 @@
 from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import JSONResponse
 from app.schemas.auth import AuthRequest
 from app.database.supabase import supabase
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-@router.post("/signup")
+@router.post("/signup",status_code=status.HTTP_201_CREATED)
 def signup(credentials: AuthRequest):
 
     if not credentials.email or not credentials.password:
@@ -25,7 +26,7 @@ def signup(credentials: AuthRequest):
     except Exception as e:
         raise HTTPException(
             status_code= 500,
-            detail={"error": str(e)}
+            detail={"error": "An error occurred during signup."}
         )
 
 @router.post("/login")
@@ -46,7 +47,7 @@ def login(credentials: AuthRequest):
             "token_type": "bearer",
         }
     except Exception as e:
-        raise HTTPException(
-            status_code= 401,
-            detail= {"error": "Invalid login credentials"}
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={"error": "Invalid email or password."}
         )
