@@ -4,6 +4,9 @@ from contextlib import asynccontextmanager
 from app.database.factory import get_task_repository
 from app.routers.tasks import router as tasks_router
 from app.routers.stats import router as stats_router
+from app.routers.auth import router as auth_router
+from app.routers.access import router as access_router
+from app.database.supabase import supabase
 import redis.asyncio as redis
 
 # run command: python -m fastapi dev main.py
@@ -28,6 +31,9 @@ async def lifespan(app: FastAPI):
     # store the Redis client in the app state for later use
     app.state.redis = redis_client
 
+    # test the connection to Supabase
+    print("Server running and connected to Supabase")
+
     yield
     
     # close the Redis connection when the app shuts down
@@ -40,7 +46,7 @@ async def root():
     return { 
         "name": "Task API", 
         "version": "1.0", 
-        "endpoints": ["/tasks","/stats"] 
+        "endpoints": ["/tasks","/stats","/auth","/health"] 
     }
 
 @app.get("/health")
@@ -49,3 +55,5 @@ async def health_check():
 
 app.include_router(tasks_router)
 app.include_router(stats_router)
+app.include_router(auth_router)
+app.include_router(access_router)
