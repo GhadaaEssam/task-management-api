@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends, Response
 from fastapi.responses import JSONResponse
+from app.dependencies.auth import get_current_user
 from app.schemas.auth import AuthRequest
-from app.database.supabase import supabase
+from app.database.supabase import supabase, supabase_admin
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -46,8 +47,22 @@ def login(credentials: AuthRequest):
             "refresh_token": response.session.refresh_token,
             "token_type": "bearer",
         }
-    except Exception as e:
+    except Exception:
         return JSONResponse(
             status_code=status.HTTP_401_UNAUTHORIZED,
             content={"error": "Invalid email or password."}
         )
+
+@router.post("/logout")
+def logout(auth: dict = Depends(get_current_user)):
+    token = auth["token"]
+
+    try:
+        supabase_admin.auth.admin.sign_out(token)
+    except Exception:
+        raise HTTPException(
+            status_code= 500,
+            detail={"error": "An error occurred during logout."}
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
